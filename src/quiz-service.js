@@ -10,19 +10,19 @@ export const selectionFor=model=>({termId:model.term.id,subjectId:model.subject.
 export function quizService(client){
  const check=r=>{if(r.error)throw r.error;return r.data;};
  const api={
-  async catalog(){
+  async catalog({allowEmpty=false}={}){
    if(!client)throw Error('Student login is awaiting setup.');
    const {user}=check(await client.auth.getUser());if(!user)throw Error('Sign in to submit your marks.');
    const profile=check(await client.from('students').select('id,full_name,batch_id,section').eq('auth_user_id',user.id).single());
    const terms=check(await client.from('terms').select('id,name,term_number').eq('batch_id',profile.batch_id).order('term_number'));
    const enrollments=check(await client.from('subject_enrollments').select('id,subject_id,subject_group_id').eq('student_id',profile.id));
-   if(!terms.length||!enrollments.length)throw Error('No enrolled subjects are available. Open Profile & Subjects or contact your admin.');
+   if(!allowEmpty&&(!terms.length||!enrollments.length))throw Error('No enrolled subjects are available. Open Profile & Subjects or contact your admin.');
    const groupIds=[...new Set(enrollments.map(e=>e.subject_group_id).filter(Boolean))];
    const groups=groupIds.length?check(await client.from('subject_groups').select('id,name,subject_id').in('id',groupIds)):[];
-   const offered=check(await client.from('subjects').select('id,term_id,name,code').in('term_id',terms.map(t=>t.id)).order('name'));
+   const offered=terms.length?check(await client.from('subjects').select('id,term_id,name,code').in('term_id',terms.map(t=>t.id)).order('name')):[];
    const subjects=offered.filter(s=>enrollments.some(e=>e.subject_id===s.id));
    const assessments=subjects.length?check(await client.from('assessments').select('id,subject_id,name,comparison_key,max_marks,weight_percent,submission_deadline').in('subject_id',subjects.map(s=>s.id)).order('name')):[];
-   if(!assessments.length)throw Error('Your admin has not published assessments for your enrolled subjects yet.');
+   if(!allowEmpty&&!assessments.length)throw Error('Your admin has not published assessments for your enrolled subjects yet.');
    return {profile,terms,subjects,enrollments,assessments,groups};
   },
   async load(selection={},catalog,{allowOverall=false}={}){

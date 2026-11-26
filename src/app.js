@@ -2,6 +2,8 @@ import "./styles.css";
 import { supabase } from "./supabase.js";
 import { mountPasswordSettings } from "./password-settings.js";
 import { needsPasswordSetup } from "./password-service.js";
+import { mountOverview } from "./overview.js";
+import { OVERALL_SUBJECT } from "./quiz-service.js";
 import { mountRelativePerformance } from "./relative-performance.js";
 import { mountQuizEntry } from "./quiz-entry.js";
 import { mountEnrollment, escapeHtml } from "./enrollment.js";
@@ -38,6 +40,7 @@ const state = {
   view: "profile",
   demo: sessionStorage.getItem("mobius_demo") === "true",
   assessmentSelection: {},
+  overviewTermId: null,
   passwordSetupSuggested: false,
   subject: 0,
   semester: 5,
@@ -270,10 +273,30 @@ function submitView() {
 
 function renderPortal() {
   const profile = state.view === 'profile';
-  const body = profile ? '<div id="enrollmentRoot"></div>'  : !state.demo && state.view === 'performance' ? '<div id="relativePerformanceRoot"></div>' : !state.demo && state.view === 'submit' ? '<div id="quizEntryRoot"></div>' : !state.demo ? '<section class="panel score-form"><h2>Academic workspace</h2><p>Your profile and subject enrollment are ready. Choose a subject and assessment to enter your marks.</p><button class="primary-btn" data-view="profile">Back to my subjects</button><button class="primary-btn" data-view="submit">Enter marks</button></section>' : state.view === "submit" ? submitView() : state.view === "performance" ? performanceView() : dashboard();
-  app.innerHTML = shell(body, profile ? "My profile & subjects" : "Academic Performance", 'Möbius · Student workspace');
+  const overview = state.view === "dashboard";
+  const body = profile ? '<div id="enrollmentRoot"></div>'
+    : overview ? '<div id="overviewRoot"></div>'
+    : state.view === "performance" ? (state.demo ? performanceView() : '<div id="relativePerformanceRoot"></div>')
+    : state.demo ? submitView() : '<div id="quizEntryRoot"></div>';
+  app.innerHTML = shell(body, profile ? "My profile & subjects" : overview ? "Overview" : "Academic Performance", 'Möbius · Student workspace');
   if(state.demo) document.querySelector('.top-title p').textContent='Demo workspace · Example data';
   bindPortal();
+  if (overview) {
+    mountOverview(document.querySelector("#overviewRoot"), {
+      termId: state.overviewTermId,
+      demoSubjects: state.demo ? subjects.map((subject, index) => ({
+        ...subject, id: index, score: state.scores[index]
+      })) : null,
+      onTermChange: termId => { state.overviewTermId = termId; },
+      onSubject: (termId, subjectId) => {
+        if (state.demo) state.subject = subjectId;
+        else state.assessmentSelection = { termId, subjectId, assessmentId: OVERALL_SUBJECT };
+        state.view = "performance";
+        renderPortal();
+        window.scrollTo(0, 0);
+      }
+    });
+  }
   if(!state.demo && state.view === "performance") mountRelativePerformance(document.querySelector("#relativePerformanceRoot"),{selection:state.assessmentSelection,onSelectionChange:selection=>{state.assessmentSelection=selection;},onNavigate:view=>{state.view=view;renderPortal();window.scrollTo(0,0);}});
   if(!state.demo && state.view === "submit") mountQuizEntry(document.querySelector("#quizEntryRoot"),{selection:state.assessmentSelection,onSelectionChange:selection=>{state.assessmentSelection=selection;}});
   if(profile) mountEnrollment(document.querySelector('#enrollmentRoot'), {demo:state.demo,initialTab:!state.demo&&state.passwordSetupSuggested?'password':'profile',mountPassword:(panel,onContinue)=>mountPasswordSettings(panel,{onChanged:()=>{state.passwordSetupSuggested=false;},onContinue}),onEnterScores:selection=>{state.assessmentSelection=selection;state.view='submit';renderPortal();window.scrollTo(0,0);},notify:message=>{
@@ -283,7 +306,7 @@ function renderPortal() {
 
 function bindPortal() {
   document.querySelectorAll("[data-view]").forEach(el => el.addEventListener("click", () => { state.view = el.dataset.view; renderPortal(); window.scrollTo(0,0); }));
-  document.querySelector(".logout")?.addEventListener("click", async () => { if(!state.demo && supabase) await supabase.auth.signOut(); sessionStorage.removeItem("mobius_demo"); sessionStorage.removeItem("batchlens_auth"); state.loggedIn=false; state.assessmentSelection={}; state.passwordSetupSuggested=false; renderLogin(); });
+  document.querySelector(".logout")?.addEventListener("click", async () => { if(!state.demo && supabase) await supabase.auth.signOut(); sessionStorage.removeItem("mobius_demo"); sessionStorage.removeItem("batchlens_auth"); state.loggedIn=false; state.assessmentSelection={}; state.overviewTermId=null; state.passwordSetupSuggested=false; renderLogin(); });
   document.querySelector(".mobile-menu")?.addEventListener("click", () => document.querySelector("#sidebar").classList.toggle("open"));
   document.querySelector("#subjectFilter")?.addEventListener("change", (e) => { state.subject=Number(e.target.value); renderPortal(); });
   document.querySelector("#saveScores")?.addEventListener("click", () => {
