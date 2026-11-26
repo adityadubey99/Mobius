@@ -13,7 +13,7 @@ function scoreLabels(score, weight) {
   </span>${score == null ? "" : `<span class="overview-raw-score">Raw Score - ${format.format(score)}/${format.format(weight)}</span>`}`;
 }
 
-function subjectCard(subject, standing, action, unavailable) {
+function subjectCard(subject, standing, action, unavailable, reminders = []) {
   const { status, own_score: score, total_weight: weight, rank, submitted_students: count,
     tie_count: ties, missing_assessments: missing } = standing ?? {};
   const ranked = status === "available";
@@ -22,6 +22,8 @@ function subjectCard(subject, standing, action, unavailable) {
     <strong>${escapeHtml(subject.code || subject.name)}</strong>
     ${ranked ? `<span class="overview-rank" aria-label="${Number(ties) > 1 ? "Joint rank" : "Rank"} ${format.format(rank)} of ${format.format(count)}"><span aria-hidden="true">${Number(ties) > 1 ? "Joint rank" : "Rank"} <strong>${format.format(rank)}</strong>/${format.format(count)}</span></span>` : ""}
   </span>`;
+  const reminder = reminders.length === 1
+    ? `Missing score: ${reminders[0]}` : "Some assessment scores are missing";
   const message = unavailable || ({
     no_active_components: "Waiting for enough scores to calculate standing.",
     missing_scores: missing?.length ? `Enter ${missing.map(a => a.name).join(", ")} to see your overall standing.` : "Enter the remaining scores to see your overall standing.",
@@ -35,10 +37,12 @@ function subjectCard(subject, standing, action, unavailable) {
     </span>
     ${scoreLabels(score, weight)}
     <span class="overview-detail">${format.format(100 - percentage(weight))}% of subject weight remaining</span>` : "";
-  const content = `${heading}${progress}${message ? `<span class="overview-detail">${escapeHtml(message)}</span>` : ""}`;
+  const reminderClass = reminders.length ? " overview-card-missing" : "";
+  const detail = reminders.length ? reminder : message;
+  const content = `${heading}${progress}${detail ? `<span class="overview-detail${reminders.length ? " overview-reminder" : ""}">${escapeHtml(detail)}</span>` : ""}`;
   return action === null
-    ? `<div class="panel overview-card">${content}</div>`
-    : `<button class="panel overview-card" type="button" data-subject-index="${action}" title="${escapeHtml(subject.name)}">${content}</button>`;
+    ? `<div class="panel overview-card${reminderClass}">${content}</div>`
+    : `<button class="panel overview-card${reminderClass}" type="button" data-subject-index="${action}" title="${escapeHtml(subject.name)}">${content}</button>`;
 }
 
 export async function mountOverview(root, {
@@ -97,7 +101,7 @@ export async function mountOverview(root, {
         try {
           const result = await service.performance({ subject, cumulative: true });
           const standing = result.comparisons.find(c => c.scope === "subject_group");
-          return subjectCard(subject, standing, index);
+          return subjectCard(subject, standing, index, undefined, standing?.score_reminders);
         } catch (error) {
           const message = error.message === "Lock your subject enrollment before viewing standings."
             ? "Lock your subject enrollment to see your standing." : "Standing is currently unavailable.";

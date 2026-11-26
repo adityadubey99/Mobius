@@ -426,3 +426,13 @@ button.overview-card:hover {
 .overview-detail {
   margin-top: 8px;
 }
+
+.overview-card.overview-card-missing,
+button.overview-card.overview-card-missing:hover {
+  border-color: #b64236;
+}
+
+.overview-card .overview-reminder {
+  color: #a53229;
+  font-weight: 700;
+}
