@@ -37,7 +37,7 @@ const subjects = [
 const app = document.querySelector("#app");
 const state = {
   loggedIn: sessionStorage.getItem("batchlens_auth") === "true",
-  view: "profile",
+  view: "dashboard",
   demo: sessionStorage.getItem("mobius_demo") === "true",
   assessmentSelection: {},
   overviewTermId: null,
@@ -177,7 +177,7 @@ async function login(demo = false) {
       if(error)throw error;
       state.passwordSetupSuggested=needsPasswordSetup(data.user);
     }
-    state.demo=demo;state.view='profile';
+    state.demo=demo;state.view='dashboard';
     sessionStorage.setItem('mobius_demo',String(demo));
     sessionStorage.setItem('batchlens_auth','true');state.loggedIn=true;renderPortal();
   } catch(e){if(errorEl)errorEl.textContent=e.message;}
