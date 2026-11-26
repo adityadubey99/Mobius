@@ -248,3 +248,83 @@ h1, h2, h3, p { margin-top: 0; }
 /* Keep account controls inside the viewport; only navigation scrolls. */
 .sidebar{height:100dvh;overflow:hidden}.sidebar>.brand,.sidebar>.sidebar-profile{flex-shrink:0}.sidebar .nav-item .icon{flex-shrink:0}.sidebar-navigation{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;scrollbar-width:thin;scrollbar-color:#5c8674 transparent}.sidebar-profile{margin-top:12px}.sidebar .logout{flex-shrink:0}.password-settings>#passwordEdit{margin-top:16px}
 .cumulative-context{flex:0 0 auto;margin:0;padding:8px 20px;background:#f4f8ec;border-bottom:1px solid var(--line);font-size:11px;line-height:1.5;color:#52645b;max-height:64px;overflow:auto}@media(max-width:650px){.cumulative-context{padding:6px 10px;font-size:9px;max-height:50px}}
+
+/* Keep the sign-in form within the visible viewport. */
+body:has(#loginForm),
+.login-shell:has(#loginForm) {
+  min-height: 100svh;
+}
+
+.login-shell:has(#loginForm) {
+  --login-spacing: clamp(12px, 3svh, 32px);
+}
+
+.login-shell:has(#loginForm) .login-panel {
+  padding-block: var(--login-spacing);
+}
+
+.login-shell:has(#loginForm) .login-content {
+  margin-block: var(--login-spacing);
+}
+
+.login-shell:has(#loginForm) .login-foot {
+  margin-bottom: 0;
+}
+
+@media (max-height: 760px) {
+  .login-shell:has(#loginForm) .login-content h1 {
+    font-size: clamp(30px, 4vw, 42px);
+    margin-block: 8px;
+  }
+
+  .login-shell:has(#loginForm) .login-content > p {
+    line-height: 1.4;
+    margin-bottom: 14px;
+  }
+
+  .login-shell:has(#loginForm) #loginForm .field {
+    margin-bottom: 10px;
+  }
+
+  .login-shell:has(#loginForm) #loginForm .field label {
+    margin-bottom: 4px;
+  }
+
+  .login-shell:has(#loginForm) #loginForm .input-wrap input,
+  .login-shell:has(#loginForm) #loginForm .primary-btn,
+  .login-shell:has(#loginForm) .demo-btn {
+    min-height: 44px;
+    padding-block: 8px;
+  }
+
+  .login-shell:has(#loginForm) .login-meta {
+    margin-bottom: 10px;
+  }
+
+  .login-shell:has(#loginForm) .login-content > .account-prompt {
+    margin-block: 10px 0;
+  }
+
+  .login-shell:has(#loginForm) .demo-line {
+    margin-block: 10px;
+  }
+
+  .login-shell:has(#loginForm) .login-visual {
+    padding-block: var(--login-spacing);
+  }
+
+  .login-shell:has(#loginForm) .visual-copy h2 {
+    font-size: clamp(30px, 3.5vw, 46px);
+    margin-block: 12px;
+  }
+
+  .login-shell:has(#loginForm) .mini-chart {
+    flex-shrink: 0;
+    height: clamp(105px, 25svh, 175px);
+    margin-top: 12px;
+  }
+
+  .login-shell:has(#loginForm) .privacy-note {
+    margin-top: 16px;
+  }
+}
